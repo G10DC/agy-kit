@@ -164,6 +164,8 @@ if [ "${1:-}" = models ]; then
   [ -n "${STUB_MODELS_SLEEP:-}" ] && exec sleep "$STUB_MODELS_SLEEP"
   [ -n "${STUB_MODELS_EMPTY:-}" ] && exit 1
   printf 'Fetching available models...\n'
+  printf 'gemini-4-neon-high\tGemini 4 Neon (High)\ngemini-4-neon-medium\tGemini 4 Neon (Medium)\n'
+  printf 'gemini-4-hydrogen-high\tGemini 4 Hydrogen (High)\ngemini-pro-orchestrator-neon\tOrchestrator (Neon)\n'
   printf 'gemini-3.8-flash-high\tGemini 3.8 Flash (High)\ngemini-3.8-flash-medium\tGemini 3.8 Flash (Medium)\n'
   printf 'gemini-3.8-flash-low\tGemini 3.8 Flash (Low)\nclaude-sonnet-4-6\tClaude Sonnet 4.6 (Thinking)\n'
   printf 'claude-opus-4-6-thinking\tClaude Opus 4.6 (Thinking)\ngpt-oss-120b-medium\tGPT-OSS 120B (Medium)\n'
@@ -194,6 +196,10 @@ t0=$SECONDS
 AGY_KIT_CHECK_MODEL=1 AGY_KIT_MODEL=sbagliato STUB_MODELS_SLEEP=20 AGY_KIT_MODELS_TIMEOUT=1 ucm x; rc=$?
 # AGY_KIT_MODELS_TIMEOUT=1: l'avvio non resta bloccato per i 20 s dello stub
 [ $((SECONDS - t0)) -lt 10 ]; expect "AGY_KIT_CHECK_MODEL=1: agy models che non risponde non blocca l'avvio (timeout)" "0 0" "$? $rc"
+AGY_KIT_CHECK_MODEL=1 AGY_KIT_MODEL=gemini-pro-orchestrator-neon ucm -p x >/dev/null
+expect "Orchestrator in -p: omette --effort automaticamente" "--model|gemini-pro-orchestrator-neon|--dangerously-skip-permissions|-p|/ultracode x|" "$(args)"
+AGY_KIT_CHECK_MODEL=1 AGY_KIT_MODEL=gemini-pro-orchestrator-neon ucm x; rc=$?
+expect "Orchestrator con AGY_KIT_CHECK_MODEL=1: riconosciuto senza suffisso --effort" "0 0" "$rc $(wc -c < "$T/err" | tr -d ' ')"
 
 echo "agy-compendio"
 mkdir -p "$T/src"; printf 'ciao\n' > "$T/src/a.txt"

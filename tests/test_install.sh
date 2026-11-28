@@ -382,6 +382,7 @@ case "${1:-}" in
   models)
     [ -n "${STUB_MODELS_SLEEP:-}" ] && exec sleep "$STUB_MODELS_SLEEP"
     printf 'Fetching available models...\n'
+    printf 'gemini-4-neon-high\tGemini 4 Neon (High)\ngemini-pro-orchestrator-neon\tOrchestrator (Neon)\n'
     printf 'gemini-3.8-flash-high\tGemini 3.8 Flash (High)\ngemini-3.8-flash-medium\tGemini 3.8 Flash (Medium)\n'
     printf 'gemini-3.8-flash-low\tGemini 3.8 Flash (Low)\nclaude-sonnet-4-6\tClaude Sonnet 4.6 (Thinking)\n'
     printf 'claude-opus-4-6-thinking\tClaude Opus 4.6 (Thinking)\ngpt-oss-120b-medium\tGPT-OSS 120B (Medium)\n'
@@ -400,7 +401,7 @@ expect "doctor: con effort, l'ID senza suffisso esiste (gemini-3.8-flash) → �
 out="$(doc gemini-3.1-pro high)"
 printf '%s\n' "$out" | grep -q 'modello gemini-3.1-pro (effort high) non presente in `agy models`'
 expect "doctor: modello inesistente → errore chiaro" "0" "$?"
-printf '%s\n' "$out" | grep -q 'modelli disponibili: gemini-3.8-flash-high gemini-3.8-flash-medium .*claude-opus-4-6-thinking gpt-oss-120b-medium'
+printf '%s\n' "$out" | grep -q 'modelli disponibili: gemini-4-neon-high gemini-pro-orchestrator-neon gemini-3.8-flash-high .*claude-opus-4-6-thinking gpt-oss-120b-medium'
 expect "doctor: elenca i candidati di agy models" "0" "$?"
 printf '%s\n' "$out" | grep -q 'Fetching'
 expect "doctor: l'intestazione di agy models non finisce fra i candidati" "1" "$?"
@@ -442,8 +443,11 @@ expect "doctor: AGY_KIT_POLICY=claude-first riconosciuta" "0" "$?"
 out="$(env AGY_KIT_POLICY=claude-first "$BIN_DIR_D/agy-kit" config 2>&1)"
 printf '%s\n' "$out" | grep -qx 'AGY_KIT_POLICY=claude-first'
 expect "agy-kit config mostra AGY_KIT_POLICY" "0" "$?"
-grep -q '^AGY_KIT_MODEL=gemini-4-hydrogen$' "$XDG_CONFIG_HOME/agy-kit/config"
-expect "config installata: default AGY_KIT_MODEL=gemini-4-hydrogen" "0" "$?"
+out="$(doc gemini-pro-orchestrator-neon high)"
+printf '%s\n' "$out" | grep -q 'modello gemini-pro-orchestrator-neon presente in `agy models`' && printf '%s\n' "$out" | grep -q 'effort: (fisso per Orchestrator)'
+expect "doctor: Orchestrator riconosciuto senza suffisso --effort" "0" "$?"
+grep -q '^AGY_KIT_MODEL=gemini-4-neon$' "$XDG_CONFIG_HOME/agy-kit/config"
+expect "config installata: default AGY_KIT_MODEL=gemini-4-neon" "0" "$?"
 
 echo
 echo "Esito: $pass superati, $fail falliti"
