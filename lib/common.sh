@@ -29,8 +29,8 @@ fi
 eval "$_agy_kit_saved"
 unset _v _agy_kit_saved _agy_kit_u
 
-AGY_KIT_MODEL="${AGY_KIT_MODEL:-gemini-4-hydrogen}"
-AGY_KIT_EFFORT="${AGY_KIT_EFFORT-high}"   # vuoto = non passare --effort
+AGY_KIT_MODEL="${AGY_KIT_MODEL:-gemini-4-neon}"
+AGY_KIT_EFFORT="${AGY_KIT_EFFORT-high}"   # vuoto = non passare --effort (ignorato per Orchestrator)
 # Default 1 solo se non impostata; poi conta solo il valore esatto 1 (vuoto = chiede i permessi).
 AGY_KIT_SKIP_PERMISSIONS="${AGY_KIT_SKIP_PERMISSIONS-1}"
 AGY_KIT_SANDBOX="${AGY_KIT_SANDBOX:-0}"   # 1 = agy --sandbox (restrizioni sul terminale)
@@ -166,10 +166,18 @@ agy_kit_require_python() {  # <nome del comando per i messaggi>
 }
 
 # --- Flag e prompt ---------------------------------------------------------------
+# 0 se il modello ha un budget di ragionamento fisso e non accetta --effort (Orchestrator).
+agy_kit_is_fixed_effort_model() {
+  case "$1" in
+    gemini-pro-orchestrator|gemini-pro-orchestrator-*|Orchestrator*) return 0 ;;
+  esac
+  return 1
+}
+
 # Flag comuni a ogni sessione UltraCode (array bash).
 agy_kit_base_flags() {
   BASE_FLAGS=(--model "$AGY_KIT_MODEL")
-  [ -n "$AGY_KIT_EFFORT" ] && BASE_FLAGS+=(--effort "$AGY_KIT_EFFORT")
+  [ -n "$AGY_KIT_EFFORT" ] && ! agy_kit_is_fixed_effort_model "$AGY_KIT_MODEL" && BASE_FLAGS+=(--effort "$AGY_KIT_EFFORT")
   [ "$AGY_KIT_SKIP_PERMISSIONS" = "1" ] && BASE_FLAGS+=(--dangerously-skip-permissions)
   [ "$AGY_KIT_SANDBOX" = "1" ] && BASE_FLAGS+=(--sandbox)
   return 0
@@ -349,7 +357,7 @@ agy_kit_list_models() {  # [timeout in secondi]
 # nell'elenco esattamente "<ID>-<effort>"; l'ID esatto o altri prefissi non si risolvono.
 agy_kit_model_in_list() {
   local id want="$AGY_KIT_MODEL"
-  [ -n "$AGY_KIT_EFFORT" ] && want="$AGY_KIT_MODEL-$AGY_KIT_EFFORT"
+  [ -n "$AGY_KIT_EFFORT" ] && ! agy_kit_is_fixed_effort_model "$AGY_KIT_MODEL" && want="$AGY_KIT_MODEL-$AGY_KIT_EFFORT"
   while IFS= read -r id; do
     [ "$id" = "$want" ] && return 0
   done <<<"$AGY_KIT_MODEL_IDS"

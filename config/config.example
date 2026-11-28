@@ -1,16 +1,18 @@
 # agy-kit — configurazione locale (~/.config/agy-kit/config)
 # Formato: assegnazioni shell. Le variabili d'ambiente omonime hanno la precedenza.
 
-# Modello principale di UltraCode / Compendio. Va scelto fra gli ID di `agy models` (il catalogo
-# cambia lato server: al 15/11/2026 ci sono gemini-4-hydrogen-high/xhigh/medium/low,
-# gemini-4-argon-high/medium/low, gemini-3.8-flash-high/medium/low, claude-opus-5-5-high/medium/low,
-# claude-sonnet-5-5-high/medium/low, gpt-oss-120b-medium). Con --effort si indica l'ID SENZA
-# suffisso (gemini-4-hydrogen, gemini-4-argon, gemini-3.8-flash); con AGY_KIT_EFFORT vuoto l'ID esatto
-# (es. gemini-4-hydrogen-high, claude-opus-5-5-high). Se l'ID non si risolve, in -p agy
-# fallisce e in -i ripiega in silenzio su Flash Medium: `agy-kit doctor` lo verifica.
-AGY_KIT_MODEL=gemini-4-hydrogen
+# Modello principale di UltraCode / Compendio. Va scelto fra gli ID di `agy models` (al 28/11/2026:
+# gemini-4-neon-{low,medium,high,xhigh}, gemini-4-carbon-{low,medium,high},
+# gemini-4-hydrogen-{low,medium,high,xhigh}, gemini-pro-orchestrator-neon, gemini-pro-orchestrator,
+# claude-opus-5-5-{low,medium,high}, claude-sonnet-5-5-{low,medium,high}; gemini-4-argon,
+# gemini-3.8-flash e gpt-oss-120b vengono rimossi il 30/11/2026). Con --effort va usato l'ID SENZA
+# suffisso (gemini-4-neon, gemini-4-carbon, gemini-4-hydrogen); per gli Orchestrator (budget fisso)
+# il kit omette automaticamente --effort; con AGY_KIT_EFFORT vuoto serve l'ID esatto.
+# Se l'ID non si risolve, in -p agy fallisce e in -i ripiega in silenzio: `agy-kit doctor` lo verifica.
+AGY_KIT_MODEL=gemini-4-neon
 
-# Sforzo di ragionamento: low | medium | high | xhigh | max  (vuoto = non passare --effort)
+# Sforzo di ragionamento: low | medium | high | xhigh  (vuoto = non passare --effort;
+# xhigh è disponibile solo su gemini-4-neon e gemini-4-hydrogen; max non è esposto su Pro/Ultra)
 AGY_KIT_EFFORT=high
 
 # 1 = i launcher in modalità interattiva (-i) controllano con `agy models` che il modello esista

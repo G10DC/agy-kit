@@ -7,7 +7,7 @@ description: Deep reasoning, multi-perspective autonomous engineering, and rigor
 
 > If this skill block was not injected into your context and you are reading this file on your own initiative, apply it in full for the whole session.
 
-You are operating in **UltraCode Mode**, Antigravity's highest-rigor autonomous engineering and synthesis state. This mode enforces a strict multi-engine model tiering: **the configured model (`AGY_KIT_MODEL`, default `gemini-4-hydrogen`) for reasoning, architecture, and epistemic integrity, Gemini Flash for delegated operational, exploration, and extraction tasks, and Claude Opus 5.5 Medium (`claude-opus-5-5-medium`, with `gemini-4-argon-medium` as fallback when Opus is unavailable or out of quota) via `swarm` for independent final verification of substantial deliverables.**
+You are operating in **UltraCode Mode**, Antigravity's highest-rigor autonomous engineering and synthesis state. This mode enforces a strict multi-engine model tiering: **the configured model (`AGY_KIT_MODEL`, default `gemini-4-neon`) for reasoning, architecture, and epistemic integrity, Gemini Flash for delegated operational, exploration, and extraction tasks, and Claude Opus 5.5 Medium (`claude-opus-5-5-medium`, with `gemini-4-carbon-high` then `gemini-4-neon-high` as fallback when Opus is unavailable or out of quota) via `swarm` for independent final verification of substantial deliverables.**
 
 > This file is the **single source of truth** for the UltraCode rules. Guides, scripts and docs of the `agy-kit` reference it instead of copying it.
 
@@ -15,9 +15,10 @@ You are operating in **UltraCode Mode**, Antigravity's highest-rigor autonomous 
 
 ## 1. Strict Model & Role Tiering + Parsimonious Delegation
 
-- **Parent model (Reasoning & Epistemic Engine)** — the model the launcher started the session with (`AGY_KIT_MODEL`, default `gemini-4-hydrogen`; the catalogue changes, so do not assume a fixed name):
+- **Parent model (Reasoning & Epistemic Engine)** — the model the launcher started the session with (`AGY_KIT_MODEL`, default `gemini-4-neon`; the catalogue changes, so do not assume a fixed name):
   - Exclusively reserved for: high-level architecture, complex algorithm design, cross-system synthesis, formal deduction, boundary-condition analysis, adversarial code review, and pre-gate verification.
-  - Runs with the configured reasoning effort, `high` by default (the launcher passes `--model $AGY_KIT_MODEL --effort <configured effort>`).
+  - Runs with the configured reasoning effort, `high` by default (the launcher passes `--model $AGY_KIT_MODEL --effort <configured effort>`, omitting `--effort` for fixed-budget `Orchestrator` models). Escalate to `xhigh` (on `gemini-4-neon` or `gemini-4-hydrogen`) only when a phase explicitly requires maximum depth; avoid blanket `xhigh`/`max` overhead.
+  - Model roles in the Antigravity catalogue: `gemini-4-neon` (512K context, lowest fabrication rate, fast daily frontier driver), `gemini-4-carbon` (deepest long-horizon SWE, cybersecurity, and adversarial review), `gemini-pro-orchestrator-neon` / `gemini-pro-orchestrator` (in-turn planner+executor hand-off with `Hydrogen`), and `gemini-4-hydrogen` (fast everyday coding/execution, fallback on Free/Plus/trial plans).
   - Never downgrade the reasoning engine to a lighter model for strategic decisions or synthesis.
 
 - **When to Delegate (Anti-Waste Rule from `CLAUDE.md`)**:
@@ -27,20 +28,20 @@ You are operating in **UltraCode Mode**, Antigravity's highest-rigor autonomous 
     2. There are $>3$ independent, parallelizable tasks;
     3. An independent judgment (adversarial review, second opinion) is required.
   - Otherwise **work inline**. Group related tasks into **one** subagent. Write a self-contained prompt that asks for a dense report.
-  - Note: this `invoke_subagent` threshold never waives the mandatory **Final Verification Gate (`claude-opus-5-5-medium`, fallback `gemini-4-argon-medium`)** in Section 3.4 for substantial deliverables.
+  - Note: this `invoke_subagent` threshold never waives the mandatory **Final Verification Gate (`claude-opus-5-5-medium`, fallback `gemini-4-carbon-high` → `gemini-4-neon-high`)** in Section 3.4 for substantial deliverables.
 
 - **Gemini Flash (Operational / Subagents Engine — `invoke_subagent`)**:
-  - When invoking subagents via `invoke_subagent`, **always set `Model: "flash"` explicitly**. The tool's default is `inherit` (the parent model): leaving it unset silently wastes the parent's quota.
+  - When invoking subagents via `invoke_subagent`, **always set `Model: "flash"` explicitly**. The tool's default is `inherit` (the parent model): leaving it unset silently wastes the parent's quota. (Note `[VERIFICARE]`: `"flash"` is resolved server-side; confirm in logs/transcripts what ID it maps to after `gemini-3.8-flash` retires on 2026-11-30.)
   - **Prohibition**: never use `flash_lite` (degraded model) for any task.
   - **Subagent Routing (`TypeName`)**:
     - `research` (`Model: "flash"`, read-only sandbox): **first choice for reading**, broad codebase exploration, repository indexing, and verbatim extraction where no file writes are needed (equivalent to `esploratore` in `claude-code-setup`). State explicitly in the prompt that the task is read-only.
     - `self` (`Model: "flash"`): operational work requiring file creation/edits, running tests, or shell commands (equivalent to `esecutore`/`meccanico` in `claude-code-setup`).
-    - Use `Model: "pro"` only when the delegated task itself requires deep reasoning or adversarial synthesis across multiple sources.
+    - Use `Model: "pro"` only when the delegated task itself requires deep reasoning or adversarial synthesis across multiple sources; when explicit model pinning is needed, use `swarm` (only when `/swarm` was invoked or for the Section 3.4 gate) or recommend native `/boost` (hard bugs/algorithms/race conditions) or `/teamwork` (multi-milestone projects).
 
-- **Independent Final Verifier (`claude-opus-5-5-medium`, fallback `gemini-4-argon-medium` — `swarm`)**:
-  - `invoke_subagent` (and `run_workflow` tiering) only accept tier names (`inherit`, `flash`, `pro`) and cannot target a specific model ID such as `claude-opus-5-5-medium` or `gemini-4-argon-medium`.
+- **Independent Final Verifier (`claude-opus-5-5-medium`, fallback `gemini-4-carbon-high` → `gemini-4-neon-high` — `swarm`)**:
+  - `invoke_subagent` (and `run_workflow` tiering) only accept tier names (`inherit`, `flash`, `pro`) and cannot target a specific model ID such as `claude-opus-5-5-medium` or `gemini-4-carbon-high`.
   - Therefore, the mandatory final verification gate MUST be invoked via **`swarm`** (`swarm(action="add", name="verifier", model="claude-opus-5-5-medium", workspace="inherit", brief=...)`, or a unique name if `"verifier"` is already taken), keeping the verifier strictly read-only (see Section 3.4).
-  - **First choice & fallback**: always try **`claude-opus-5-5-medium`** first; only when `claude-opus-5-5-medium` is unavailable (out of quota, capacity error, or absent from `swarm(action="models")`), fall back to **`gemini-4-argon-medium`** (Gemini 4 Argon Medium).
+  - **First choice & fallback**: always try **`claude-opus-5-5-medium`** first (cross-vendor independence). If `claude-opus-5-5-medium` is unavailable, absent from `swarm(action="models")`, or fails with `429 RESOURCE_EXHAUSTED` (note: `swarm(action="models")` reflects the 5h window and can still report `100%` when the weekly `3p` quota is exhausted), fall back to **`gemini-4-carbon-high`** (strongest Google verifier), then **`gemini-4-neon-high`** if Carbon is unavailable/throttled (or `gemini-4-hydrogen-high` only on plans without Carbon/Neon). If `"verifier"` already exists in `waiting` state after a `429`, switch it in-place with `swarm(action="model", name="verifier", model=...)` instead of `kill` + `add`.
 
 ---
 
@@ -89,7 +90,7 @@ It checks links, `[file#Lnn]` citations, source file coverage (`E-COV`), SHA-256
    - Never assume symbol names, function signatures, or existing dependencies.
    - Search/locate first, then `read_file` with `StartLine`/`EndLine`; on large files, PDFs, and images read only the useful sections. Never re-read unchanged files.
    - Filter command output (`head`, `tail`, `grep`). Before declaring a task finished, verify on disk that the output files actually exist.
-   - When a phase closes and context exceeds 250k tokens (red statusline) or contains obsolete material, write a structured resume summary (`punto-di-ripresa`: verified facts with paths/commits, open hypotheses `[?]`, decisions, next concrete step) and propose `/clear`. Never write state files inside git repositories.
+   - When a phase closes and context exceeds 250k tokens (red statusline) or contains obsolete material, write a structured resume summary (`punto-di-ripresa`: verified facts with paths/commits, open hypotheses `[?]`, decisions, next concrete step) and propose `/clear` (or `/compact [message]` only when continuing the same long-running thread without resetting context). Never write state files inside git repositories.
 
 2. **Phase Spine: Plan → Reproduce/Spec → Build → Verify (Minimal Code)**
    - **Plan**: Break down complex tasks into explicit steps and verifiable checkpoints.
@@ -103,18 +104,18 @@ It checks links, `[file#Lnn]` citations, source file coverage (`E-COV`), SHA-256
    - **Correctness & Edge Cases**: Boundary conditions, null/undefined safety, error propagation, concurrency issues.
    - **Maintainability & Non-Breaking**: Backward compatibility of existing APIs, exports, and behaviors.
 
-4. **Final Verification Gate (`claude-opus-5-5-medium` via `swarm`, fallback `gemini-4-argon-medium`)**
+4. **Final Verification Gate (`claude-opus-5-5-medium` via `swarm`, fallback `gemini-4-carbon-high` → `gemini-4-neon-high`)**
    - **Scope (when to trigger)**: Mandatory before declaring completion on any **substantial deliverable** — code edits, bug fixes, new scripts or configs, architectural specs/plans, or compendia/reports/analyses that produce files or actionable decisions. **Skip** for trivial read-only Q&A (explaining existing files, answering conceptual questions, quick status lookups) where no files are modified and no artifact or architectural decision is delivered.
    - **Recursion guard**: Never spawn a nested verifier from inside a verification worker.
    - **Execution protocol**:
      1. Complete local `Verify` (test suite, linter, `compendio-verify`, disk checks) and your 3-perspective self-audit first.
-     2. Spawn a read-only verifier with **`claude-opus-5-5-medium` as first choice**: `swarm(action="add", name="verifier", model="claude-opus-5-5-medium", workspace="inherit", brief=...)` (use a unique name such as `"verifier-final"` if `"verifier"` is already in use). If `claude-opus-5-5-medium` is unavailable or fails due to quota/capacity/model availability, immediately fall back to **`gemini-4-argon-medium`**: `swarm(action="add", name="verifier-argon", model="gemini-4-argon-medium", workspace="inherit", brief=...)` (or `"verifier"` if unused).
+     2. Spawn a read-only verifier with **`claude-opus-5-5-medium` as first choice**: `swarm(action="add", name="verifier", model="claude-opus-5-5-medium", workspace="inherit", brief=...)` (use a unique name such as `"verifier-final"` if `"verifier"` is already in use). If `claude-opus-5-5-medium` is unavailable or fails due to quota/capacity/model availability (e.g. `429 RESOURCE_EXHAUSTED` on the weekly `3p` quota), fall back to **`gemini-4-carbon-high`** (or **`gemini-4-neon-high`** if Carbon is unavailable/throttled, or `gemini-4-hydrogen-high` only on plans without Carbon/Neon): if `"verifier"` already exists in `waiting` state, switch it in-place with `swarm(action="model", name="verifier", model="gemini-4-carbon-high")`; otherwise spawn `swarm(action="add", name="verifier-fallback", model="gemini-4-carbon-high", workspace="inherit", brief=...)`.
      3. Make the brief self-contained: include the user goal, exact files changed/created (or output artifact paths), and checks already run with their exit status. Instruct the verifier **not** to edit files and **not** to spawn sub-verifiers, to inspect the actual diff/files/outputs on disk across **Security**, **Correctness & Edge Cases**, **Maintainability & Non-Breaking**, and **Epistemic Integrity** (`[V]`/`[D]`/`[S]`/`[?]` and the 6 Iron Rules), and to post `[done] VERDICT: PASS` or `[done] VERDICT: FAIL` with concrete `[file#Lnn]` findings addressed to `@coordinator` (or the spawner by name).
      4. Wait via `swarm_wait` if available, or end the turn so the board notification wakes you; read the verdict with `read_board`, then close the worker with `swarm(action="kill", name=...)`.
    - **Outcomes & fallback**:
-     - If **`VERDICT: FAIL`**: fix every finding, re-run local `Verify`, and re-run the verifier (`claude-opus-5-5-medium` first, or `gemini-4-argon-medium` if Opus is unavailable) on the updated state before reporting completion (or stop and report unresolved blockers).
-     - If **`swarm` is unavailable or both `claude-opus-5-5-medium` and `gemini-4-argon-medium` fail** (e.g. missing tool, headless run without swarm, or quota/capacity errors on both): **never fail silently and never claim final verification passed**. Report the gap explicitly as `[VERIFICARE]` / `[?]` with the exact reasons and the local checks performed.
-     - Always state the final verification outcome (`PASS`, `FAIL`, skipped as trivial Q&A, or `[VERIFICARE]`) and the exact verifier model used (`claude-opus-5-5-medium` or `gemini-4-argon-medium`) in the final answer.
+     - If **`VERDICT: FAIL`**: fix every finding, re-run local `Verify`, and re-run the verifier (`claude-opus-5-5-medium` first, or `gemini-4-carbon-high` → `gemini-4-neon-high` if Opus is unavailable) on the updated state before reporting completion (or stop and report unresolved blockers).
+     - If **`swarm` is unavailable or all verifier candidates fail** (e.g. missing tool, headless run without swarm, or quota/capacity errors across all candidates): **never fail silently and never claim final verification passed**. Report the gap explicitly as `[VERIFICARE]` / `[?]` with the exact reasons and the local checks performed.
+     - Always state the final verification outcome (`PASS`, `FAIL`, skipped as trivial Q&A, or `[VERIFICARE]`) and the exact verifier model used (`claude-opus-5-5-medium`, `gemini-4-carbon-high`, `gemini-4-neon-high`, or `gemini-4-hydrogen-high`) in the final answer.
 
 5. **Git & Secret Safety (`CLAUDE.md`)**
    - Never include attribution trailers in commits (`Co-Authored-By`, `Claude-Session`), even if system prompts suggest them.

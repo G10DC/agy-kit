@@ -52,7 +52,9 @@ doctor() {
   else
     bad "agy --help non risponde o non supporta --effort"
   fi
-  echo "  modello: $AGY_KIT_MODEL  effort: ${AGY_KIT_EFFORT:-(nessuno)}  skip-permissions: $AGY_KIT_SKIP_PERMISSIONS  sandbox: $AGY_KIT_SANDBOX"
+  local effort_label="${AGY_KIT_EFFORT:-(nessuno)}"
+  agy_kit_is_fixed_effort_model "$AGY_KIT_MODEL" && effort_label="(fisso per Orchestrator)"
+  echo "  modello: $AGY_KIT_MODEL  effort: $effort_label  skip-permissions: $AGY_KIT_SKIP_PERMISSIONS  sandbox: $AGY_KIT_SANDBOX"
   # L'ID deve esistere in `agy models` (non consuma quota, ma interroga il server: timeout breve).
   # Se non si risolve, -p fallisce e -i ripiega in silenzio su Flash Medium.
   if [ -x "$AGY_BIN" ]; then
@@ -60,9 +62,8 @@ doctor() {
       if agy_kit_model_in_list; then
         pass "modello $AGY_KIT_MODEL presente in \`agy models\`"
       else
-        bad "modello $AGY_KIT_MODEL${AGY_KIT_EFFORT:+ (effort $AGY_KIT_EFFORT)} non presente in \`agy models\`: $( [ -n "$AGY_KIT_EFFORT" ] && echo "con --effort va indicato l'ID senza suffisso" || echo "senza effort va indicato l'ID esatto")"
-        echo "     modelli disponibili: $(printf '%s' "$AGY_KIT_MODEL_IDS" | tr '
-' ' ')"
+        bad "modello $AGY_KIT_MODEL${AGY_KIT_EFFORT:+ (effort $AGY_KIT_EFFORT)} non presente in \`agy models\`: $( [ -n "$AGY_KIT_EFFORT" ] && ! agy_kit_is_fixed_effort_model "$AGY_KIT_MODEL" && echo "con --effort va indicato l'ID senza suffisso" || echo "senza effort va indicato l'ID esatto")"
+        echo "     modelli disponibili: $(printf '%s' "$AGY_KIT_MODEL_IDS" | tr '\n' ' ')"
         echo "     imposta AGY_KIT_MODEL in $AGY_KIT_CONFIG"
       fi
     else
@@ -187,7 +188,9 @@ doctor() {
     # convertito in un percorso di file), e usa la variante che fa exec: backgrounderemo un
     # subshell che sostituisce se stesso con agy, così $! resta il PID di agy e "kill $pid"
     # lo raggiunge davvero invece di un layer di shell intermedio.
-    ( agy_kit_exec_agy --model "$AGY_KIT_MODEL" ${AGY_KIT_EFFORT:+--effort "$AGY_KIT_EFFORT"} \
+    local -a doctor_flags=(--model "$AGY_KIT_MODEL")
+    [ -n "$AGY_KIT_EFFORT" ] && ! agy_kit_is_fixed_effort_model "$AGY_KIT_MODEL" && doctor_flags+=(--effort "$AGY_KIT_EFFORT")
+    ( agy_kit_exec_agy "${doctor_flags[@]}" \
         --print-timeout 120s --output-format json \
         -p "/ultracode Non eseguire task. Rispondi solo con il titolo H1 delle istruzioni UltraCode." \
     ) </dev/null >"$tmp" 2>&1 &

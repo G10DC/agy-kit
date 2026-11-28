@@ -10,7 +10,7 @@ This session pairs Claude Code ultracode with the user's `claude-code-setup` age
   - **`esecutore`** (Sonnet, high): the rest of delegated operational work (code implementation, refactors, debugging, tests). Pass `effort: 'medium'` for targeted searches and simple edits, `xhigh` for hard bugs, broad refactors, concurrency and security (`max` only after a failure at `xhigh`).
   - **`analista`** (Opus, xhigh; `max` only for hard final verdicts): complex analysis and synthesis across multiple sources.
   - Subagents without explicit `model` run on Sonnet (`CLAUDE_CODE_SUBAGENT_MODEL=sonnet`); built-in `Explore` and `Plan` are disabled because they inherit Opus.
-- **Antigravity is used only when the user asks for it, or when sparing Claude quota is the point** (for example a large batch of independent tasks the user wants kept off the Claude budget). Do not pick it by default and do not use it for work where quality matters more than quota: its output on analytical work has been unreliable (keyword-filter scripts instead of reading, invented quotes), so verify every report against the real files.
+- **Antigravity is used only when the user asks for it, or when sparing Claude quota is the point** (for example a large batch of independent tasks the user wants kept off the Claude budget). Do not pick it by default for work where Opus/Sonnet quality on open-ended synthesis is preferred; although Antigravity UltraCode now runs on `Gemini 4 Neon` / `Carbon` (much stronger and lower-fabrication than legacy `3.8 Flash`), always verify reports against real files and test outputs.
 - You reach Antigravity only through the `antigravity` subagent, which relays one task to the `mcp__antigravity__delegate` tool and returns a JSON report.
 
 ## How to route
