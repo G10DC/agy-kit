@@ -20,13 +20,26 @@ UltraCode è la modalità di Antigravity a massima intensità: ragionamento prof
 | Ruolo | Modello | Come viene imposto |
 |---|---|---|
 | Agente principale: architettura, sintesi, deduzioni, verifica pre-gate | `AGY_KIT_MODEL` (default `gemini-4-neon`) con `AGY_KIT_EFFORT` (default `high`, omesso per Orchestrator) | Flag della CLI, quindi in modo deterministico |
-| Sotto-agenti (solo oltre ~40k token da leggere, >3 task paralleli o audit avversariale): `research` (sola lettura in sandbox) o `self` (operativo) | Flash (`Model: "flash"`) | La skill prescrive `invoke_subagent` con modello `flash`. Il default del tool è `inherit`, cioè il modello principale |
-| Verificatore finale indipendente (per deliverable sostanziali: codice/file, fix, architetture, compendi/report) | Claude Opus 5.5 Medium (`claude-opus-5-5-medium`), fallback Gemini 4 Carbon High (`gemini-4-carbon-high`) → Gemini 4 Neon High (`gemini-4-neon-high`) | La skill prescrive `swarm` con `model: "claude-opus-5-5-medium"` e `workspace: "inherit"` (sola lettura), ripiegando su `gemini-4-carbon-high` (o `gemini-4-neon-high`) con switch in-place via `swarm(action="model")` se Opus è indisponibile/in 429; se tutti i candidati o `swarm` falliscono va segnalato `[VERIFICARE]` |
+| Sotto-agenti (solo oltre ~40k token da leggere, >3 task paralleli o audit avversariale): `research` (sola lettura in sandbox) o `self` (operativo) | Flash (`Model: "flash"`, risolto lato server in `gemini-4-hydrogen-tiered-high`) | La skill prescrive `invoke_subagent` con modello `flash`. Il default del tool è `inherit`, cioè il modello principale |
+| Verificatore finale indipendente (per deliverable sostanziali: codice/file, fix, architetture, compendi/report) | Claude Opus 5.5 Medium (`claude-opus-5-5-medium`) per deliverable Gemini; Gemini 4 Carbon High (`gemini-4-carbon-high`) per deliverable Claude; fallback `gemini-4-carbon-high` → `gemini-4-neon-high` | La skill prescrive `swarm` con `workspace: "inherit"` (sola lettura) sul modello cross-vendor, con switch in-place via `swarm(action="model")` in caso di 429; se tutti i candidati o `swarm` falliscono va segnalato `[VERIFICARE]` |
 | Vietato | `flash_lite` | Regola della skill |
 
-Il modello dei sotto-agenti e del verificatore viene scelto dall'agente principale seguendo la skill: `invoke_subagent` non espone un flag/parametro per ID modello arbitrari (usa solo tier come `flash` o `pro`), mentre `swarm` fissa `claude-opus-5-5-medium` (o il fallback `gemini-4-carbon-high` → `gemini-4-neon-high`) tramite il parametro `model`.
+Il modello dei sotto-agenti e del verificatore viene scelto dall'agente principale seguendo la skill: `invoke_subagent` non espone un flag/parametro per ID modello arbitrari (usa solo tier come `flash` o `pro`), mentre `swarm` fissa `claude-opus-5-5-medium` (o `gemini-4-carbon-high` / `gemini-4-neon-high`) tramite il parametro `model`.
 
-**Scegliere il modello.** La skill non dipende dal nome del modello: il "motore di ragionamento" è quello configurato in `AGY_KIT_MODEL`. Il catalogo cambia lato server (al 28/11/2026 `agy models` elenca `gemini-4-neon`, `gemini-4-carbon`, `gemini-4-hydrogen`, `gemini-pro-orchestrator-neon`, `gemini-pro-orchestrator`, `claude-opus-5-5`, `claude-sonnet-5-5`; `gemini-4-argon`, `gemini-3.8-flash` e `gpt-oss-120b` vengono rimossi il 30/11/2026), quindi usa un ID presente in `agy models`. Con `--effort` (il default) l'ID va scritto **senza** il suffisso di sforzo (`gemini-4-neon`, non `gemini-4-neon-high`); per gli Orchestrator (`gemini-pro-orchestrator*`, budget fisso) il kit omette `--effort` automaticamente. `xhigh` è disponibile solo su `gemini-4-neon` e `gemini-4-hydrogen`; `max` non è esposto su Pro/Ultra. Se l'ID non si risolve, in `-p` agy fallisce, mentre in `-i` ripiega **in silenzio** su un modello di default. `agy-kit doctor` confronta `AGY_KIT_MODEL` con `agy models` (errore con l'elenco dei candidati se manca; solo un avviso se `agy models` non risponde); con `AGY_KIT_CHECK_MODEL=1` lo stesso controllo avvisa su stderr a ogni avvio in `-i` (spento di default: `agy models` interroga il server e aggiunge qualche secondo).
+**Scegliere il modello e i profili rapidi (`-P` / `--profile`).** La skill non dipende dal nome del modello: il "motore di ragionamento" è quello configurato in `AGY_KIT_MODEL`. Il catalogo cambia lato server (verificato il 05/12/2026 su Pro/Ultra: `gemini-4-neon`, `gemini-4-carbon`, `gemini-4-hydrogen`, `gemini-pro-orchestrator-neon`, `gemini-pro-orchestrator`, `claude-opus-5-5`, `claude-sonnet-5-5`; i bucket di quota `Gemini Models` e `Claude and GPT models` sono separati). Con `--effort` (il default) l'ID va scritto **senza** il suffisso di sforzo (`gemini-4-neon`, `gemini-4-carbon`, `claude-opus-5-5`); per gli Orchestrator (`gemini-pro-orchestrator*`, budget fisso lato CLI) il kit omette `--effort` automaticamente. `xhigh` è disponibile solo su `gemini-4-neon` e `gemini-4-hydrogen`; `max` non è esposto su Pro/Ultra.
+
+> **Orchestrator (`v1.5.14+`):** su Pro/Ultra la riga `Orchestrator` in `/model` permette di scegliere separatamente **Planner** (`Neon`, `Carbon`, `Claude Opus 5.5`), **Executor** (`Hydrogen`, `Neon`, `Claude Sonnet 5.5`) e i rispettivi effort (premendo `Tab`, default `high`). Da CLI, `--model gemini-pro-orchestrator*` usa quella configurazione salvata in `/model` (e `gemini-pro-orchestrator-argon` ripiega silenziosamente su `gemini-4-neon-high`): per forzare in modo deterministico Carbon o Opus da riga di comando usa `-P deep` / `-P claude` (o `--model gemini-4-carbon` / `claude-opus-5-5`).
+
+| Profilo (`-P` / `--profile`) | Modello + Effort | Quando conviene usarlo |
+|---|---|---|
+| *(nessuno)* / `neon` | `gemini-4-neon` + `high` | Default quotidiano, compendi, analisi documentali e codice rigoroso (512K contesto in Antigravity) |
+| `orch` | `gemini-pro-orchestrator-neon` (no `--effort`) | Feature multi-file, refactoring e cicli edit→test: hand-off Planner→Executor nello stesso turno senza overhead subagent |
+| `deep` | `gemini-4-carbon` + `high` | Architetture complesse, SWE long-horizon, bug ostici, cybersecurity e audit profondi |
+| `xhigh` | `gemini-4-neon` + `xhigh` | Massimo budget di ragionamento su Neon (Extra High) |
+| `claude` | `claude-opus-5-5` + `medium` | Secondo bucket di quota (`Claude and GPT models`); il gate finale passa automaticamente a `gemini-4-carbon-high` |
+| `fast` | `gemini-4-hydrogen` + `high` | Manutenzione leggera, test rapidi, script e risparmio quota Gemini |
+
+Precedenza: `--model` / `--effort` espliciti prevalgono sempre su `--profile` / `-P`, che a sua volta prevale su variabili d'ambiente e file di config. In corso di sessione puoi comunque cambiare modello a caldo con `/model` (si applica dal turno successivo senza perdere il contesto). Se l'ID non si risolve, in `-p` agy fallisce, mentre in `-i` ripiega **in silenzio** su un modello di default. `agy-kit doctor` confronta `AGY_KIT_MODEL` con `agy models` (errore con l'elenco dei candidati se manca; solo un avviso se `agy models` non risponde); con `AGY_KIT_CHECK_MODEL=1` lo stesso controllo avvisa su stderr a ogni avvio in `-i` (spento di default: `agy models` interroga il server e aggiunge qualche secondo).
 
 ## 3. Uso
 
@@ -37,7 +50,10 @@ ultracode -p "esegui un security audit sugli endpoint di autenticazione"   # non
 echo "controlla i test rossi" | ultracode -p    # prompt letto da stdin
 ultracode -c                                    # riprende l'ultima conversazione
 ultracode -c "continua da dove eri rimasto"     # riprende E aggiunge subito un task
-ultracode --model gemini-4-hydrogen --effort low "task veloce"   # sostituisce modello/effort del kit
+ultracode -P orch "refactor del modulo auth"    # profilo Orchestrator (Planner + Executor)
+ultracode -P deep "audit race condition"        # profilo Gemini 4 Carbon High
+ultracode -P claude "rivedi architettura"       # profilo Claude Opus 5.5 Medium (2° bucket)
+ultracode --model gemini-4-hydrogen --effort low "task veloce"   # sostituisce profilo/config del kit
 agy ultracode …                                 # stessa cosa, tramite la funzione di shell
 ```
 
@@ -51,7 +67,8 @@ agy ultracode …                                 # stessa cosa, tramite la funz
 | `echo "task" \| ultracode -p` | `-p '/ultracode task'` (letto da stdin; con `--input-format stream-json` lo stdin resta ad `agy`, che lo legge da sé riga per riga, e il prefisso non si applica) |
 | `ultracode -c` | `-c -i '/ultracode'` (nessuna richiesta di lettura e nessun messaggio: la skill è già nella conversazione ripresa; lo stesso con `--conversation <id>`) |
 | `ultracode -c "task"` | `-c -i '/ultracode task'` |
-| `ultracode --model M --effort E "task"` | `--model M --effort E -i '/ultracode …'` + lettura di `SKILL.md` + task (sostituiscono modello/effort del kit, senza duplicati) |
+| `ultracode -P deep "task"` | `--model gemini-4-carbon --effort high -i '/ultracode …'` + lettura di `SKILL.md` + task (`-P`/`--profile`: `neon\|orch\|deep\|xhigh\|claude\|fast`; sconosciuto o mancante → exit 2) |
+| `ultracode --model M --effort E "task"` | `--model M --effort E -i '/ultracode …'` + lettura di `SKILL.md` + task (sostituiscono profilo e config del kit, senza duplicati) |
 | `ultracode -p "task" altro-argomento` | **errore, exit 2**: il prompt è già indicato con `-p`; metti tutto il task in un solo argomento tra virgolette |
 | `ultracode -- "-task che inizia per trattino"` | tutto ciò che segue `--` è testo del task, passato invariato |
 

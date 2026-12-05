@@ -12,7 +12,8 @@
 #   ultracode -p "task"             esecuzione non interattiva (print)
 #   echo "task" | ultracode -p      prompt letto da stdin
 #   ultracode -c ["task"]           altri flag di agy (--mode, --add-dir, …) insieme al task
-#   ultracode --model M "task"      --model ed --effort sostituiscono quelli del kit
+#   ultracode -P <profilo> "task"   profili rapidi: neon | orch | deep | xhigh | claude | fast
+#   ultracode --model M "task"      --model ed --effort sostituiscono profilo e config del kit
 #   ultracode -- "-task"            dopo -- tutto è testo del task
 # ==============================================================================
 set -euo pipefail
@@ -28,7 +29,7 @@ KIT_DIR="$(cd -P "$(dirname "$src")/.." && pwd)"
 
 case "${1:-}" in
   -h|--help)
-    sed -n '3,16p' "$src" | sed 's/^# \{0,1\}//'
+    sed -n '3,17p' "$src" | sed 's/^# \{0,1\}//'
     exit 0 ;;
 esac
 
@@ -38,7 +39,7 @@ SESSION_MSG="Sessione UltraCode attiva. Attendi il mio primo task."
 value_flag() {
   case "$1" in
     --add-dir|--agent|--conversation|--effort|--input-format|--json-schema|--log-file|\
-    --mode|--model|--output-format|--print-timeout|--project) return 0 ;;
+    --mode|--model|--output-format|--print-timeout|--project|--profile|-P) return 0 ;;
   esac
   return 1
 }
@@ -63,6 +64,9 @@ two_prompts() {
 
 pflag=""; prompt=""; has_prompt=false
 input_format=""
+profile=""; has_profile=false
+user_model=""; has_user_model=false
+user_effort=""; has_user_effort=false
 rest=(); nrest=0     # altri flag di agy, nell'ordine dato
 pos=(); npos=0       # argomenti posizionali: diventano il prompt
 
@@ -70,8 +74,9 @@ pos=(); npos=0       # argomenti posizionali: diventano il prompt
 add_value() {
   local v="$2"
   case "$1" in
-    --model)  AGY_KIT_MODEL="$v"; return 0 ;;    # sostituisce quello del kit
-    --effort) AGY_KIT_EFFORT="$v"; return 0 ;;
+    --model)  user_model="$v"; has_user_model=true; return 0 ;;    # sostituisce profilo e kit
+    --effort) user_effort="$v"; has_user_effort=true; return 0 ;;
+    --profile|-P) profile="$v"; has_profile=true; return 0 ;;
     --input-format) input_format="$v" ;;
     --add-dir|--log-file) agy_kit_is_windows && v="$(agy_kit_native_path "$v")" ;;
     --json-schema) if agy_kit_is_windows && [ -f "$v" ]; then v="$(agy_kit_native_path "$v")"; fi ;;
@@ -97,6 +102,14 @@ while [ $# -gt 0 ]; do
     -p=*|--print=*|--prompt=*|-i=*|--prompt-interactive=*)
       [ -z "$pflag" ] || two_prompts
       pflag="${a%%=*}"; prompt="${a#*=}"; has_prompt=true ;;
+    -P=*|--profile=*)
+      add_value "${a%%=*}" "${a#*=}" eq ;;
+    -P|--profile)
+      if [ $# -eq 0 ]; then
+        echo "agy-ultracode: $a richiede un profilo (validi: neon, orch, deep, xhigh, claude, fast)" >&2
+        exit 2
+      fi
+      add_value "$a" "$1" sep; shift ;;
     --*=*)
       if value_flag "${a%%=*}"; then
         add_value "${a%%=*}" "${a#*=}" eq
@@ -113,6 +126,22 @@ while [ $# -gt 0 ]; do
       pos+=("$a"); npos=$((npos + 1)) ;;
   esac
 done
+
+if [ "$has_profile" = true ]; then
+  case "$profile" in
+    neon)   AGY_KIT_MODEL="gemini-4-neon"; AGY_KIT_EFFORT="high" ;;
+    orch)   AGY_KIT_MODEL="gemini-pro-orchestrator-neon" ;;
+    deep)   AGY_KIT_MODEL="gemini-4-carbon"; AGY_KIT_EFFORT="high" ;;
+    xhigh)  AGY_KIT_MODEL="gemini-4-neon"; AGY_KIT_EFFORT="xhigh" ;;
+    claude) AGY_KIT_MODEL="claude-opus-5-5"; AGY_KIT_EFFORT="medium" ;;
+    fast)   AGY_KIT_MODEL="gemini-4-hydrogen"; AGY_KIT_EFFORT="high" ;;
+    *)
+      echo "agy-ultracode: profilo sconosciuto '$profile' (validi: neon, orch, deep, xhigh, claude, fast)" >&2
+      exit 2 ;;
+  esac
+fi
+if [ "$has_user_model" = true ]; then AGY_KIT_MODEL="$user_model"; fi
+if [ "$has_user_effort" = true ]; then AGY_KIT_EFFORT="$user_effort"; fi
 
 if [ $npos -gt 0 ]; then
   if [ "$has_prompt" = true ]; then

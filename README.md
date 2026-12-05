@@ -78,8 +78,9 @@ Se `csc.exe` o `bash.exe` di Git for Windows non si trovano, l'installer ripiega
 ## Uso rapido
 
 ```bash
-ultracode                                  # sessione interattiva UltraCode
+ultracode                                  # sessione interattiva UltraCode (default: Neon High)
 ultracode "risolvi il memory leak nel worker e aggiungi i test"
+ultracode -P orch "refactor modulo auth"   # profili rapidi: neon | orch | deep | xhigh | claude | fast
 ultracode -p "security audit di lib/auth.ts"   # non interattivo
 agy ultracode …                            # equivalente, tramite la funzione di shell
 
@@ -98,7 +99,7 @@ ultra-ag --permission-mode auto            # ogni argomento passa invariato a cl
 
 | Variabile | Default | Significato |
 |---|---|---|
-| `AGY_KIT_MODEL` | `gemini-4-neon` | Modello principale. Il catalogo cambia lato server: scegli un ID dall'elenco di `agy models` (al 28/11/2026: `gemini-4-neon`, `gemini-4-carbon`, `gemini-4-hydrogen`, `gemini-pro-orchestrator-neon`, `gemini-pro-orchestrator`, `claude-opus-5-5`, `claude-sonnet-5-5`; `gemini-4-argon`, `gemini-3.8-flash` e `gpt-oss-120b` in dismissione il 30/11/2026). Con `--effort` (il default) va usato l'ID **senza** suffisso di sforzo, es. `gemini-4-neon`. Per gli Orchestrator (`gemini-pro-orchestrator*`) `--effort` viene omesso automaticamente; un ID **con** il suffisso (es. `gemini-4-neon-high`) va abbinato a `AGY_KIT_EFFORT` vuoto, altrimenti agy rifiuta la combinazione. Se l'ID non si risolve, in `-p` agy fallisce e in `-i` ripiega in silenzio: `agy-kit doctor` lo controlla |
+| `AGY_KIT_MODEL` | `gemini-4-neon` | Modello principale. Il catalogo cambia lato server: scegli un ID dall'elenco di `agy models` (verificati il 05/12/2026 su Pro/Ultra: `gemini-4-neon`, `gemini-4-carbon`, `gemini-4-hydrogen`, `gemini-pro-orchestrator-neon`, `gemini-pro-orchestrator`, `claude-opus-5-5`, `claude-sonnet-5-5`). Con `--effort` (il default) va usato l'ID **senza** suffisso di sforzo, es. `gemini-4-neon` o `claude-opus-5-5`. Per gli Orchestrator (`gemini-pro-orchestrator*`, Planner/Executor configurabili da `/model` in `v1.5.14+`) `--effort` viene omesso automaticamente; un ID **con** il suffisso (es. `gemini-4-neon-high`) va abbinato a `AGY_KIT_EFFORT` vuoto, altrimenti agy rifiuta la combinazione. Per singole sessioni puoi usare `ultracode -P <profilo>` (`neon`, `orch`, `deep`, `xhigh`, `claude`, `fast`). Se l'ID non si risolve, in `-p` agy fallisce e in `-i` ripiega in silenzio: `agy-kit doctor` lo controlla |
 | `AGY_KIT_EFFORT` | `high` | `low`, `medium`, `high` o `xhigh` (`xhigh` solo su `neon`/`hydrogen`; `max` non è esposto su Pro/Ultra); vuoto significa che `--effort` non viene passato (allora usa un `AGY_KIT_MODEL` con il suffisso); omesso automaticamente per gli Orchestrator |
 | `AGY_KIT_SKIP_PERMISSIONS` | `1` | Salta i permessi di UltraCode/Compendio solo con il valore **esatto** `1`; vuoto o qualunque altro valore fa chiedere conferma come di consueto. Se la variabile non è impostata affatto, il default resta `1` |
 | `AGY_KIT_SANDBOX` | `0` | Con `1`, UltraCode e Compendio girano con `agy --sandbox` (restrizioni sul terminale, vedi `agy --help`); consigliato quando Compendio legge documenti di terzi |
