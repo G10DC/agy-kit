@@ -140,6 +140,47 @@ expect "config con ultima riga condizionale falsa → nessuna uscita silenziosa"
 AGY_BIN="$T/nonexistent" uc -p x 2>/dev/null
 expect "agy mancante → exit 127" "127" "$?"
 "$BASH_BIN" "$KIT/bin/agy-ultracode" -h | grep -q -- '--model M'; expect "-h documenta i nuovi usi" "0" "$?"
+"$BASH_BIN" "$KIT/bin/agy-ultracode" -h | grep -q -- '-P <profilo>'; expect "-h documenta -P <profilo>" "0" "$?"
+
+echo "agy-ultracode: profili rapidi (-P / --profile)"
+uc -P orch -p "refactor"
+expect "-P orch → Orchestrator senza --effort" \
+  "--model|gemini-pro-orchestrator-neon|--dangerously-skip-permissions|-p|/ultracode refactor|" "$(args)"
+uc -P deep -p "audit"
+expect "-P deep → gemini-4-carbon high" \
+  "--model|gemini-4-carbon|--effort|high|--dangerously-skip-permissions|-p|/ultracode audit|" "$(args)"
+uc --profile xhigh -p "difficile"
+expect "--profile xhigh → gemini-4-neon xhigh" \
+  "--model|gemini-4-neon|--effort|xhigh|--dangerously-skip-permissions|-p|/ultracode difficile|" "$(args)"
+uc --profile=claude -p "review"
+expect "--profile=claude → claude-opus-5-5 medium" \
+  "--model|claude-opus-5-5|--effort|medium|--dangerously-skip-permissions|-p|/ultracode review|" "$(args)"
+uc -P=fast -p "veloce"
+expect "-P=fast → gemini-4-hydrogen high" \
+  "--model|gemini-4-hydrogen|--effort|high|--dangerously-skip-permissions|-p|/ultracode veloce|" "$(args)"
+uc -P neon -p "base"
+expect "-P neon → gemini-4-neon high" \
+  "--model|gemini-4-neon|--effort|high|--dangerously-skip-permissions|-p|/ultracode base|" "$(args)"
+uc -P deep --effort medium -p "x"
+expect "-P deep + --effort medium → --effort esplicito prevale sul profilo" \
+  "--model|gemini-4-carbon|--effort|medium|--dangerously-skip-permissions|-p|/ultracode x|" "$(args)"
+uc --effort medium -P deep -p "x"
+expect "--effort medium prima di -P deep → --effort esplicito prevale indipendentemente dall'ordine" \
+  "--model|gemini-4-carbon|--effort|medium|--dangerously-skip-permissions|-p|/ultracode x|" "$(args)"
+uc -P orch --model gemini-4-carbon -p "x"
+expect "-P orch + --model esplicito → --model prevale e mantiene l'effort" \
+  "--model|gemini-4-carbon|--effort|high|--dangerously-skip-permissions|-p|/ultracode x|" "$(args)"
+uc -p -P deep "audit"
+expect "-p seguito da -P deep → -P riconosciuto come flag, non come prompt" \
+  "--model|gemini-4-carbon|--effort|high|--dangerously-skip-permissions|-p|/ultracode audit|" "$(args)"
+uc -p -P=fast "audit"
+expect "-p seguito da -P=fast → riconosciuto come flag" \
+  "--model|gemini-4-hydrogen|--effort|high|--dangerously-skip-permissions|-p|/ultracode audit|" "$(args)"
+uc -P sconosciuto -p "x" 2>/dev/null; expect "-P sconosciuto → exit 2" "2" "$?"
+uc --profile= -p "x" 2>/dev/null; expect "--profile= vuoto → exit 2" "2" "$?"
+uc -P "" -p "x" 2>/dev/null; expect "-P stringa vuota → exit 2" "2" "$?"
+uc -P 2>/dev/null; expect "-P senza valore a fine riga → exit 2" "2" "$?"
+uc --profile 2>/dev/null; expect "--profile senza valore a fine riga → exit 2" "2" "$?"
 
 echo "agy-ultracode: skill in -i e controllo del modello (audit 6.1, 6.2)"
 uc -i "/ultracode già"

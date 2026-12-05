@@ -1,13 +1,14 @@
 # agy-kit — configurazione locale (~/.config/agy-kit/config)
 # Formato: assegnazioni shell. Le variabili d'ambiente omonime hanno la precedenza.
 
-# Modello principale di UltraCode / Compendio. Va scelto fra gli ID di `agy models` (al 28/11/2026:
-# gemini-4-neon-{low,medium,high,xhigh}, gemini-4-carbon-{low,medium,high},
+# Modello principale di UltraCode / Compendio. Va scelto fra gli ID di `agy models` (verificati
+# 05/12/2026 su Pro/Ultra: gemini-4-neon-{low,medium,high,xhigh}, gemini-4-carbon-{low,medium,high},
 # gemini-4-hydrogen-{low,medium,high,xhigh}, gemini-pro-orchestrator-neon, gemini-pro-orchestrator,
-# claude-opus-5-5-{low,medium,high}, claude-sonnet-5-5-{low,medium,high}; gemini-4-argon,
-# gemini-3.8-flash e gpt-oss-120b vengono rimossi il 30/11/2026). Con --effort va usato l'ID SENZA
-# suffisso (gemini-4-neon, gemini-4-carbon, gemini-4-hydrogen); per gli Orchestrator (budget fisso)
-# il kit omette automaticamente --effort; con AGY_KIT_EFFORT vuoto serve l'ID esatto.
+# claude-opus-5-5-{low,medium,high}, claude-sonnet-5-5-{low,medium,high}). Con --effort va usato
+# l'ID SENZA suffisso (es. gemini-4-neon, gemini-4-carbon, claude-opus-5-5); per gli Orchestrator
+# (Planner/Executor configurabili da `/model` in v1.5.14+, budget fisso lato CLI) il kit omette
+# automaticamente --effort; con AGY_KIT_EFFORT vuoto serve l'ID esatto. Per cambi rapidi per singola
+# sessione usa `ultracode -P <profilo>` (`neon|orch|deep|xhigh|claude|fast`).
 # Se l'ID non si risolve, in -p agy fallisce e in -i ripiega in silenzio: `agy-kit doctor` lo verifica.
 AGY_KIT_MODEL=gemini-4-neon
 
