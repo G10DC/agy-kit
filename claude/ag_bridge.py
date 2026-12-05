@@ -119,7 +119,8 @@ REPORT_SCHEMA = {
 
 PREAMBLE_COMMON = """You are executing ONE task delegated by an external orchestrator (Claude Code).
 The orchestrator cannot answer questions while you work and will verify your changes afterwards.
-Apply the UltraCode rules (Flash subagents for operational work, verification before you finish);
+Apply the UltraCode rules (Flash subagents for operational work, local checks before you finish),
+but skip the swarm Final Verification Gate: the orchestrator is the cross-vendor verifier;
 where they conflict with the rules below, the rules below win.
 
 Rules:
